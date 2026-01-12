@@ -65,23 +65,23 @@ struct Link{
 
 #[derive(Debug)]
 struct Report {
-    ok_pages: u32,
-    ok_links: u32,
+    ok_pages: Vec<Url>,
+    ok_links: Vec<Link>,
     link_failures: Vec<LinkFailure>,
     page_failures: Vec<PageFailure>,
 }
 
 async fn collect_results(results: Arc<Mutex<Vec<ScanResult>>>) -> Result<Report, anyhow::Error> {
-    let mut ok_pages = 0;
-    let mut ok_links = 0;
     let mut link_failures = Vec::new();
     let mut page_failures = Vec::new();
+    let mut ok_pages = Vec::new();
+    let mut ok_links = Vec::new();
     let mut results = results.lock().await;
     loop{
         match results.pop(){
             Some(r) => match r {
-                ScanResult::LinkSuccess(_l) => ok_links += 1,
-                ScanResult::PageSuccess(_p) => ok_pages += 1,
+                ScanResult::LinkSuccess(l) => ok_links.push(l),
+                ScanResult::PageSuccess(p) => ok_pages.push(p),
                 ScanResult::LinkFailure(f) => link_failures.push(f),
                 ScanResult::PageFailure(f) => page_failures.push(f),
             }
@@ -93,8 +93,8 @@ async fn collect_results(results: Arc<Mutex<Vec<ScanResult>>>) -> Result<Report,
 
 fn present_results(report: Report) {
     // println!("Results {:?}", report);
-    println!("OK Pages: {}", report.ok_pages);
-    println!("OK Links: {}", report.ok_links);
+    println!("OK Pages: {}", report.ok_pages.len());
+    println!("OK Links: {}", report.ok_links.len());
 
     let mut map: HashMap::<Reason, Vec<LinkFailure>> = HashMap::new();
 
@@ -114,6 +114,11 @@ fn present_results(report: Report) {
     for f in report.page_failures{
         println!("Page failure: {} due to {:?}", f.page, f.reason);
     }
+
+    // for p in report.ok_pages{
+    //     println!("OK: {}", p);
+    // }
+
 }
 
 async fn show_results(results: Arc<Mutex<Vec<ScanResult>>>) -> Result<(), anyhow::Error>{
@@ -199,6 +204,8 @@ fn main() -> Result<(), anyhow::Error>{
     // Set permitted scan hosts 
     let mut permitted_hosts = HashSet::new();
     permitted_hosts.insert(host_url.clone());
+
+    println!("Host URL: {}", host_url);
 
     let rt = runtime::Runtime::new()?; // multithreaded runtime
 

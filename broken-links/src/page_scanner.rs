@@ -82,6 +82,7 @@ impl PageScanner {
                     }
                     // We haven't scanned this one before. 
                     // Add it to the list of seen pages
+                    // println!("Scanning page: {}", p);
                     self.seen.insert(p.clone());
                     
                     // Scan the page
@@ -132,18 +133,25 @@ impl PageScanner {
         // search for hrefs
         let refs =  self.client.find_all(Locator::Css("[href]")).await?;
         for r in refs {
+            // println!("Href: {}", r.html(false).await.unwrap());
             match r.attr("href").await {
-                Ok(Some(href)) => match canonify(&href) {
-                    Ok(canon) => drop(hrefs.insert(canon)),
-                    Err(_) => (), // Ignore bad URLs
-                },
+
+                Ok(Some(href)) => {
+                    
+                    match canonify(&href) { 
+                        Ok(canon) => {
+                            drop(hrefs.insert(canon));
+                        },
+                        Err(_) => (), // Ignore bad URLs
+                    }
+                }
                 Ok(None) => (), // Ignore no href
                 Err(_) => (), // Ignore no href
             }
         }
 
         // search for sources
-        let srcs= self.client.find_all(Locator::Css("[src]")).await?;
+        let srcs = self.client.find_all(Locator::Css("[src]")).await?;
         for r in srcs {
             match r.attr("src").await {
                 Ok(Some(href)) => match canonify(&href) {
